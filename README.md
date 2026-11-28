@@ -4,12 +4,12 @@ Unreal Engine 5.7 기반 1대1 대전 프로젝트입니다.
 
 ## Windows에서 프로젝트 열기
 
-최신 변경을 받은 뒤 저장소 루트의 **`OpenBattleGround.cmd`**를 실행합니다. Unreal Engine 5.7을 찾아 `BattleGroundEditor` 모듈을 빌드하고 에디터를 엽니다. 첫 실행에는 Unreal Engine과 Visual Studio 2022의 **C++를 사용한 게임 개발** 워크로드가 필요합니다. [UE 5.7 개발 환경](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine?application_version=5.7)
+최신 변경을 받은 뒤 저장소 루트의 **`BG_Editor.cmd`**를 실행합니다. Unreal Engine 5.7을 찾아 `BattleGroundEditor` 모듈을 빌드하고 에디터를 엽니다. 첫 실행에는 Unreal Engine과 Visual Studio 2022의 **C++를 사용한 게임 개발** 워크로드가 필요합니다. [UE 5.7 개발 환경](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine?application_version=5.7)
 
-`.uproject` 실행 시 **Missing Modules**가 뜨면 `OpenBattleGround.cmd`로 빌드합니다. 빌드가 실패하면 창에 오류가 표시되고, UnrealBuildTool 로그는 `%LOCALAPPDATA%\UnrealBuildTool\Log.txt`에 있습니다. 엔진을 자동으로 찾지 못하면 설치 경로를 지정해 실행합니다.
+`.uproject` 실행 시 **Missing Modules**가 뜨면 `BG_Editor.cmd`로 빌드합니다. 빌드가 실패하면 창에 오류가 표시되고, UnrealBuildTool 로그는 `%LOCALAPPDATA%\UnrealBuildTool\Log.txt`에 있습니다. 엔진을 자동으로 찾지 못하면 설치 경로를 지정해 실행합니다.
 
 ```powershell
-.\OpenBattleGround.cmd -EnginePath 'D:\Epic Games\UE_5.7'
+.\BG_Editor.cmd -EnginePath 'D:\Epic Games\UE_5.7'
 ```
 
 ## 방 열기와 참가
@@ -23,10 +23,10 @@ Unreal Engine 5.7 기반 1대1 대전 프로젝트입니다.
 
 ## 개발 빌드와 로컬 검증
 
-저장소 루트에서 `-Game` 옵션을 사용하면 빌드 후 에디터 대신 게임 창이 열립니다. 빌드만 하려면 `-BuildOnly`를 사용합니다.
+저장소 루트의 **`BG_Standalone.cmd`**를 더블클릭하면 빌드 후 에디터 대신 게임 창이 열립니다. 빌드만 하려면 **`BG_BuildOnly.cmd`**를 실행합니다.
 
 ```powershell
-.\OpenBattleGround.cmd -Game
+.\BG_Standalone.cmd
 ```
 
 두 번째 PowerShell 창에서 같은 명령을 반복하거나 Windows로 패키징한 게임을 두 번 실행합니다. 다음 순서로 동작을 확인할 수 있습니다.
