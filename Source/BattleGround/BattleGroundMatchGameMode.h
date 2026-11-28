@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "TimerManager.h"
 #include "BattleGroundMatchGameMode.generated.h"
 
 UCLASS()
@@ -24,10 +25,16 @@ public:
 
 private:
     static constexpr int32 RoomCapacity = 2;
+    static constexpr int32 WinsToFinishMatch = 3;
+    static constexpr float RoundRestartDelay = 3.0f;
+
+    void SpawnPlayersAtStarts();
+    void StartNextRound();
 
     int32 FindSeat(const AController* Controller) const;
     int32 CountPlayers() const;
     const TCHAR* GetJoinRejection(const FString& Options) const;
 
     TWeakObjectPtr<AController> Players[RoomCapacity];
+    FTimerHandle RoundRestartTimer;
 };
