@@ -10,6 +10,7 @@ enum class EBattleGroundMatchPhase : uint8
 {
     Waiting,
     Playing,
+    RoundOver,
     Finished
 };
 
@@ -37,6 +38,15 @@ struct FBattleGroundDuelStatus
 
     UPROPERTY()
     bool bForfeit = false;
+
+    UPROPERTY()
+    int32 Round = 1;
+
+    UPROPERTY()
+    int32 SeatOneWins = 0;
+
+    UPROPERTY()
+    int32 SeatTwoWins = 0;
 };
 
 UCLASS()
@@ -52,6 +62,8 @@ public:
     int32 GetWinnerSeat() const { return Status.WinnerSeat; }
     bool WasForfeit() const { return Status.bForfeit; }
     int32 GetHealth(int32 Seat) const;
+    int32 GetRound() const { return Status.Round; }
+    int32 GetWins(int32 Seat) const;
 
 private:
     friend class ABattleGroundMatchGameMode;
