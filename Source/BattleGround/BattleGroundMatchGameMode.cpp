@@ -4,9 +4,11 @@
 #include "BattleGroundMatchHUD.h"
 #include "BattleGroundMatchState.h"
 #include "Engine/PlayerStartPIE.h"
+#include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
+#include "TimerManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -84,6 +86,19 @@ void ABattleGroundMatchGameMode::HandleStartingNewPlayer_Implementation(APlayerC
         return;
     }
 
+    SpawnPlayersAtStarts();
+
+    const AController* First = Players[0].Get();
+    const AController* Second = Players[1].Get();
+    if (First && First->GetPawn() && Second && Second->GetPawn())
+    {
+        Match->Status.Phase = EBattleGroundMatchPhase::Playing;
+    }
+    Match->ForceNetUpdate();
+}
+
+void ABattleGroundMatchGameMode::SpawnPlayersAtStarts()
+{
     TArray<APlayerStart*> Starts;
     for (TActorIterator<APlayerStart> Start(GetWorld()); Start; ++Start)
     {
@@ -113,13 +128,43 @@ void ABattleGroundMatchGameMode::HandleStartingNewPlayer_Implementation(APlayerC
             Super::HandleStartingNewPlayer_Implementation(Player);
         }
     }
+}
+
+void ABattleGroundMatchGameMode::StartNextRound()
+{
+    ABattleGroundMatchState* Match = GetGameState<ABattleGroundMatchState>();
+    if (!Match || Match->GetPhase() != EBattleGroundMatchPhase::RoundOver || CountPlayers() != RoomCapacity)
+    {
+        return;
+    }
+
+    // Remove the previous pawns so each round starts from fresh spawns.
+    for (int32 Index = 0; Index < RoomCapacity; ++Index)
+    {
+        if (AController* Player = Players[Index].Get())
+        {
+            if (APawn* OldPawn = Player->GetPawn())
+            {
+                Player->UnPossess();
+                OldPawn->Destroy();
+            }
+        }
+    }
+
+    SpawnPlayersAtStarts();
 
     const AController* First = Players[0].Get();
     const AController* Second = Players[1].Get();
-    if (First && First->GetPawn() && Second && Second->GetPawn())
+    if (!First || !First->GetPawn() || !Second || !Second->GetPawn())
     {
-        Match->Status.Phase = EBattleGroundMatchPhase::Playing;
+        return;
     }
+
+    Match->Status.SeatOneHealth = FBattleGroundDuelStatus::MaxHealth;
+    Match->Status.SeatTwoHealth = FBattleGroundDuelStatus::MaxHealth;
+    Match->Status.WinnerSeat = 0;
+    ++Match->Status.Round;
+    Match->Status.Phase = EBattleGroundMatchPhase::Playing;
     Match->ForceNetUpdate();
 }
 
@@ -132,8 +177,10 @@ void ABattleGroundMatchGameMode::Logout(AController* Exiting)
         if (ABattleGroundMatchState* Match = GetGameState<ABattleGroundMatchState>())
         {
             Match->Status.PlayerCount = CountPlayers();
-            if (Match->GetPhase() == EBattleGroundMatchPhase::Playing)
+            if (Match->GetPhase() == EBattleGroundMatchPhase::Playing ||
+                Match->GetPhase() == EBattleGroundMatchPhase::RoundOver)
             {
+                GetWorldTimerManager().ClearTimer(RoundRestartTimer);
                 Match->Status.Phase = EBattleGroundMatchPhase::Finished;
                 Match->Status.WinnerSeat = Match->Status.PlayerCount > 0 ? 3 - Seat : 0;
                 Match->Status.bForfeit = true;
@@ -163,8 +210,20 @@ void ABattleGroundMatchGameMode::ApplyDuelDamage(AController* Attacker, AControl
     Health = FMath::Max(0, Health - Damage);
     if (Health == 0)
     {
-        Match->Status.Phase = EBattleGroundMatchPhase::Finished;
-        Match->Status.WinnerSeat = FindSeat(Attacker);
+        const int32 WinnerSeat = FindSeat(Attacker);
+        int32& Wins = WinnerSeat == 1 ? Match->Status.SeatOneWins : Match->Status.SeatTwoWins;
+        ++Wins;
+        Match->Status.WinnerSeat = WinnerSeat;
+        if (Wins >= WinsToFinishMatch)
+        {
+            Match->Status.Phase = EBattleGroundMatchPhase::Finished;
+        }
+        else
+        {
+            Match->Status.Phase = EBattleGroundMatchPhase::RoundOver;
+            GetWorldTimerManager().SetTimer(RoundRestartTimer, this,
+                &ABattleGroundMatchGameMode::StartNextRound, RoundRestartDelay, false);
+        }
     }
     Match->ForceNetUpdate();
 }
