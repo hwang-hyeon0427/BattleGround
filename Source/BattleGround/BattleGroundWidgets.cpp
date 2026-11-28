@@ -336,8 +336,22 @@ void UBattleGroundMatchWidget::RefreshMatchStatus()
 			}
 			break;
 		case EBattleGroundMatchPhase::Playing:
-			Message = LOCTEXT("Playing", "Match in progress");
+			Message = FText::Format(LOCTEXT("Playing", "Round {0}  ·  First to 3 wins"), FText::AsNumber(Match->GetRound()));
 			bPlaying = true;
+			break;
+		case EBattleGroundMatchPhase::RoundOver:
+			if (Seat == 0)
+			{
+				Message = FText::Format(LOCTEXT("RoundOverSpectator", "Round {0} ended"), FText::AsNumber(Match->GetRound()));
+			}
+			else
+			{
+				Message = Match->GetWinnerSeat() == Seat
+					? FText::Format(LOCTEXT("RoundWon", "Round {0}: you won"), FText::AsNumber(Match->GetRound()))
+					: FText::Format(LOCTEXT("RoundLost", "Round {0}: you lost"), FText::AsNumber(Match->GetRound()));
+				Details = FText::Format(LOCTEXT("RoundScore", "Score  You {0} : {1} Opponent      Next round starting…"),
+					FText::AsNumber(Match->GetWins(Seat)), FText::AsNumber(Match->GetWins(3 - Seat)));
+			}
 			break;
 		case EBattleGroundMatchPhase::Finished:
 			if (Match->GetWinnerSeat() == 0 || Seat == 0)
@@ -346,7 +360,9 @@ void UBattleGroundMatchWidget::RefreshMatchStatus()
 			}
 			else
 			{
-				Message = Match->GetWinnerSeat() == Seat ? LOCTEXT("Victory", "You won") : LOCTEXT("Defeat", "You lost");
+				Message = Match->GetWinnerSeat() == Seat ? LOCTEXT("Victory", "You won the match") : LOCTEXT("Defeat", "You lost the match");
+				Details = FText::Format(LOCTEXT("FinalScore", "Final score  You {0} : {1} Opponent"),
+					FText::AsNumber(Match->GetWins(Seat)), FText::AsNumber(Match->GetWins(3 - Seat)));
 			}
 			if (Match->WasForfeit())
 			{
@@ -358,8 +374,9 @@ void UBattleGroundMatchWidget::RefreshMatchStatus()
 
 	if (bPlaying && Seat > 0)
 	{
-		Details = FText::Format(LOCTEXT("Health", "You  {0} HP      Opponent  {1} HP"),
-			FText::AsNumber(Match->GetHealth(Seat)), FText::AsNumber(Match->GetHealth(3 - Seat)));
+		Details = FText::Format(LOCTEXT("Health", "You  {0} HP      Opponent  {1} HP      Score  {2} : {3}"),
+			FText::AsNumber(Match->GetHealth(Seat)), FText::AsNumber(Match->GetHealth(3 - Seat)),
+			FText::AsNumber(Match->GetWins(Seat)), FText::AsNumber(Match->GetWins(3 - Seat)));
 	}
 
 	RoundStatus->SetText(Message);
